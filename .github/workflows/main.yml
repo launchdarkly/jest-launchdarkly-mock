@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '16.x'
+          node-version: '22.x'
           cache: 'npm'
       - run: npm ci
       - run: npm run lint
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '16.x'
+          node-version: '22.x'
           cache: 'npm'
       - run: npm ci
       - run: npx tsc
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '16.x'
+          node-version: '22.x'
           cache: 'npm'
       - run: CYPRESS_INSTALL_BINARY=0 PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true npm ci
       - run: npm run build
