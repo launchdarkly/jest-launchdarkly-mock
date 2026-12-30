@@ -13,6 +13,7 @@ jest.mock('launchdarkly-react-client-sdk', () => {
   }
 })
 
+import React from 'react'
 import kebabCase from 'lodash.kebabcase'
 import camelCase from 'lodash.camelcase'
 import snakeCase from 'lodash.snakecase'
@@ -58,7 +59,16 @@ mockAsyncWithLDProvider.mockImplementation(() => Promise.resolve((props: any) =>
 mockInitialize.mockImplementation(() => ldClientMock)
 mockLDProvider.mockImplementation((props: any) => props.children)
 mockUseLDClient.mockImplementation(() => ldClientMock)
-mockWithLDConsumer.mockImplementation(() => (children: any) => children)
+mockWithLDConsumer.mockImplementation(
+  (options?: { clientOnly?: boolean }) => (WrappedComponent: any) => (props: any) => {
+    const ldClient = mockUseLDClient()
+    if (options?.clientOnly) {
+      return React.createElement(WrappedComponent, { ldClient, ...props })
+    }
+    const flags = mockUseFlags()
+    return React.createElement(WrappedComponent, { flags, ldClient, ...props })
+  }
+)
 mockWithLDProvider.mockImplementation(() => (children: any) => children)
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
