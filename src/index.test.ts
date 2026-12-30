@@ -1,5 +1,16 @@
+import React from 'react'
+import { render } from '@testing-library/react'
 import { renderHook } from '@testing-library/react-hooks'
-import { initialize, useFlags, useLDClient, useLDClientError, LDProvider, asyncWithLDProvider } from 'launchdarkly-react-client-sdk'
+import {
+  initialize,
+  useFlags,
+  useLDClient,
+  useLDClientError,
+  LDProvider,
+  asyncWithLDProvider,
+  withLDConsumer,
+  LDProps,
+} from 'launchdarkly-react-client-sdk'
 import { mockFlags, ldClientMock, resetLDMocks } from './index'
 
 describe('main', () => {
@@ -130,5 +141,42 @@ describe('main', () => {
     resetLDMocks()
 
     expect(ldClientMock.track).not.toHaveBeenCalled()
+  })
+  test('mock withLDConsumer injects mocked flags and ldClient into class components', () => {
+    class FlagConsumer extends React.Component<LDProps & { label: string }> {
+      render() {
+        const { flags, ldClient, label } = this.props
+        return React.createElement(
+          'button',
+          { onClick: () => ldClient?.track('clicked') },
+          `${label}:${flags?.devTestFlag ? 'on' : 'off'}`
+        )
+      }
+    }
+
+    const Wrapped = withLDConsumer()(FlagConsumer)
+
+    mockFlags({ 'dev-test-flag': true })
+    const { getByRole, rerender } = render(React.createElement(Wrapped, { label: 'status' }))
+    const button = getByRole('button')
+    expect(button.textContent).toBe('status:on')
+
+    button.click()
+    expect(ldClientMock.track).toHaveBeenCalledWith('clicked')
+
+    resetLDMocks()
+    rerender(React.createElement(Wrapped, { label: 'status' }))
+    expect(getByRole('button').textContent).toBe('status:off')
+  })
+
+  test('mock withLDConsumer respects clientOnly option', () => {
+    const Consumer: React.FC<LDProps> = ({ flags, ldClient }) =>
+      React.createElement('div', null, `flags:${String(flags)};client:${String(Boolean(ldClient))}`)
+
+    const Wrapped = withLDConsumer({ clientOnly: true })(Consumer)
+
+    mockFlags({ devTestFlag: true })
+    const { container } = render(React.createElement(Wrapped))
+    expect(container.textContent).toBe('flags:undefined;client:true')
   })
 })
